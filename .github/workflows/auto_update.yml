@@ -1,0 +1,28 @@
+name: JRA Auto Fetch
+on:
+  schedule:
+    # 金曜朝〜日曜夕方まで定期実行（UTC表記：日本時間-9時間）
+    - cron: '0 1 * * 5'       # 金曜 10:00 JST（枠順確定後）
+    - cron: '*/30 0-8 * * 6,0' # 土日 09:00〜17:30 JST（30分ごとに最新オッズ・結果更新）
+  workflow_dispatch:          # 手動でもいつでも実行可能
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - run: python fetch_jra.py
+      - name: Commit updated JSON
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add races_latest.json
+          git commit -m "Update JRA races" || exit 0
+          git push
